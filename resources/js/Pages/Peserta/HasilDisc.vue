@@ -15,11 +15,15 @@ defineProps<{
         score?: string;
     }>;
     disc: {
-        most?: Record<string, unknown>;
-        least?: Record<string, unknown>;
+        hasData?: boolean;
+        highestKey?: string;
+        highestName?: string;
+        type?: string | null;
         character?: string | null;
+        behaviour?: string | null;
         description?: string | null;
         jobs?: string | null;
+        result?: Record<string, Record<number, number>>;
     } | null;
 }>();
 </script>
@@ -87,11 +91,47 @@ defineProps<{
             </div>
 
             <div v-if="disc" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-base font-bold text-slate-900">Profil Kepribadian DISC</h2>
-                <div v-if="disc.character" class="mt-3 space-y-3 text-sm text-slate-700">
-                    <p><strong class="text-slate-900">Tipe Karakter:</strong> {{ disc.character }}</p>
-                    <p v-if="disc.description" class="leading-relaxed">{{ disc.description }}</p>
-                    <p v-if="disc.jobs" class="leading-relaxed"><strong class="text-slate-900">Rekomendasi Pekerjaan:</strong> {{ disc.jobs }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900">Profil Kepribadian DISC</h2>
+                    <span
+                        v-if="disc.hasData && disc.highestName && disc.highestName !== '-'"
+                        class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700"
+                    >
+                        Dominan: {{ disc.highestKey }} ({{ disc.highestName }})
+                    </span>
+                </div>
+
+                <div v-if="disc.hasData" class="mt-4 space-y-4 text-sm text-slate-700">
+                    <div v-if="disc.result" class="grid grid-cols-4 gap-3">
+                        <div
+                            v-for="k in ['D', 'I', 'S', 'C']"
+                            :key="k"
+                            class="rounded-xl bg-slate-50 p-3 text-center"
+                        >
+                            <p class="text-xs font-semibold text-slate-500">{{ k }}</p>
+                            <p class="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                                {{ disc.result[k]?.[3] ?? 0 }}
+                            </p>
+                            <p class="text-[11px] text-slate-500 tabular-nums">
+                                M: {{ disc.result[k]?.[1] ?? 0 }} · L: {{ disc.result[k]?.[2] ?? 0 }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <p>
+                            <strong class="text-slate-900">Tipe Karakter:</strong>
+                            {{ disc.character || '-' }}
+                            <span v-if="disc.type" class="ml-1.5 text-xs text-slate-500">({{ disc.type }})</span>
+                        </p>
+                        <p v-if="disc.behaviour">
+                            <strong class="text-slate-900">Perilaku:</strong> {{ disc.behaviour }}
+                        </p>
+                        <p v-if="disc.description" class="leading-relaxed">{{ disc.description }}</p>
+                        <p v-if="disc.jobs" class="leading-relaxed">
+                            <strong class="text-slate-900">Rekomendasi Pekerjaan:</strong> {{ disc.jobs }}
+                        </p>
+                    </div>
                 </div>
                 <p v-else class="mt-3 text-sm text-slate-500">Data DISC belum tersedia.</p>
             </div>

@@ -77,6 +77,9 @@ const submit = () => {
                         placeholder="Masukkan Username"
                         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                     />
+                    <p v-if="form.errors['register-username']" class="mt-1 text-xs text-red-600">
+                        {{ form.errors['register-username'] }}
+                    </p>
                 </div>
                 <div>
                     <label for="register-password" class="mb-1.5 block text-sm font-medium text-slate-700">
@@ -100,6 +103,9 @@ const submit = () => {
                             <Eye v-else class="h-4 w-4" />
                         </button>
                     </div>
+                    <p v-if="form.errors['register-password']" class="mt-1 text-xs text-red-600">
+                        {{ form.errors['register-password'] }}
+                    </p>
                 </div>
             </div>
 
@@ -128,6 +134,9 @@ const submit = () => {
                         placeholder="08xxxxxxxxx"
                         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                     />
+                    <p v-if="form.errors['register-no-telpon']" class="mt-1 text-xs text-red-600">
+                        {{ form.errors['register-no-telpon'] }}
+                    </p>
                 </div>
             </div>
 
@@ -143,6 +152,9 @@ const submit = () => {
                     placeholder="Masukkan Email"
                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
+                <p v-if="form.errors['register-email']" class="mt-1 text-xs text-red-600">
+                    {{ form.errors['register-email'] }}
+                </p>
             </div>
 
             <div>

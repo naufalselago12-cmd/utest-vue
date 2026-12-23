@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use DateTime;
 use Illuminate\Http\RedirectResponse;
@@ -13,13 +14,21 @@ use Inertia\Response;
 
 class AuthController extends Controller
 {
-    public function index(): Response
+    public function index(): Response|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect(Auth::user()->level === 'Admin' ? '/admin-dashboard' : '/dashboard');
+        }
+
         return Inertia::render('Auth/Login');
     }
 
-    public function register(): Response
+    public function register(): Response|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect(Auth::user()->level === 'Admin' ? '/admin-dashboard' : '/dashboard');
+        }
+
         return Inertia::render('Auth/Register');
     }
 
@@ -66,24 +75,25 @@ class AuthController extends Controller
         return redirect('/login')->with('error', 'invalid_level');
     }
 
-    public function registerAct(Request $request): RedirectResponse
+    public function registerAct(RegisterRequest $request): RedirectResponse
     {
-        $tglLahir = $request->input('register-tgl-lahir');
+        $validated = $request->validated();
+        $tglLahir = $validated['register-tgl-lahir'];
         $umur = $this->hitungUmur($tglLahir);
 
         if ($umur < 17) {
-            return redirect('/register')->with('error', 'invalid_age');
+            return redirect('/register')->withInput()->with('error', 'invalid_age');
         }
 
         $user = User::create([
-            'username' => $request->input('register-username'),
-            'password' => Hash::make((string) $request->input('register-password')),
-            'nama' => $request->input('register-nama-lengkap'),
+            'username' => $validated['register-username'],
+            'password' => Hash::make($validated['register-password']),
+            'nama' => $validated['register-nama-lengkap'],
             'tgl_lahir' => $tglLahir,
-            'jk' => $request->input('register-jenis-kelamin'),
-            'email' => $request->input('register-email'),
-            'telp' => $request->input('register-no-telpon'),
-            'alamat' => $request->input('register-alamat'),
+            'jk' => $validated['register-jenis-kelamin'],
+            'email' => $validated['register-email'],
+            'telp' => $validated['register-no-telpon'],
+            'alamat' => $validated['register-alamat'],
             'statusaktif' => 'Y',
             'stat_tes' => '',
             'level' => 'Peserta',

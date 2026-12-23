@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateProfileRequest;
 use App\Models\DiscAnswer;
 use App\Models\DiscPersonality;
 use App\Models\FotoTes;
@@ -61,24 +62,28 @@ class PesertaController extends Controller
 
     public function simpanFoto(Request $request): Response
     {
+        $request->validate([
+            'webcam' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
         $user = Auth::user();
-        if ($request->hasFile('webcam')) {
-            $file = $request->file('webcam');
-            $ext = $file->getClientOriginalExtension() ?: 'jpg';
-            $fileName = $user->id_user.'-'.time().'.'.$ext;
-            $file->move(public_path('assets/fotowebcam'), $fileName);
+        $file = $request->file('webcam');
+        $ext = $file->extension() ?: 'jpg';
+        $fileName = $user->id_user.'-'.time().'.'.$ext;
+        $file->move(public_path('assets/fotowebcam'), $fileName);
 
-            return response($fileName, 200);
-        }
-
-        return response('error', 400);
+        return response($fileName, 200);
     }
 
     public function simpanFotoDb(Request $request): Response
     {
+        $validated = $request->validate([
+            'foto' => ['required', 'string', 'max:255'],
+        ]);
+
         $user = Auth::user();
         $page = (string) $request->query('t');
-        $foto = $request->input('foto');
+        $foto = basename($validated['foto']);
 
         $columnMap = [
             '1' => 'foto_tes1',
@@ -105,24 +110,30 @@ class PesertaController extends Controller
         ]);
     }
 
-    public function setProfile(Request $request): RedirectResponse
+    public function setProfile(UpdateProfileRequest $request): RedirectResponse
     {
+        $validated = $request->validated();
+
         User::where('id_user', Auth::id())->update([
-            'username' => $request->input('username'),
-            'nama' => $request->input('nama'),
-            'tgl_lahir' => $request->input('tgl_lahir'),
-            'jk' => $request->input('jenis_kelamin'),
-            'email' => $request->input('email'),
-            'telp' => $request->input('no_telepon'),
-            'alamat' => $request->input('alamat'),
+            'username' => $validated['username'],
+            'nama' => $validated['nama'],
+            'tgl_lahir' => $validated['tgl_lahir'] ?? '',
+            'jk' => $validated['jenis_kelamin'] ?? '',
+            'email' => $validated['email'] ?? '',
+            'telp' => $validated['no_telepon'] ?? '',
+            'alamat' => $validated['alamat'] ?? '',
         ]);
 
         return redirect('/profile-p')->with('success', 'update');
     }
 
-    public function tes(): InertiaResponse
+    public function tes(): InertiaResponse|RedirectResponse
     {
         $user = Auth::user();
+        if ($user->statusaktif === 'N') {
+            return redirect('/dashboard');
+        }
+
         $jml_soal = Soal::where('aktif', 'Y')->count();
         $pengaturan = PengaturanTes::first();
         $sudahTes = Nilai::where('id_user', $user->id_user)->count();
@@ -143,10 +154,13 @@ class PesertaController extends Controller
 
         $pengaturan = PengaturanTes::first();
         $nilai = Nilai::where('id_user', $user->id_user)->first();
-        $soal = Soal::where('aktif', 'Y')->inRandomOrder()->get();
+        $soal = Soal::select(['id_soal', 'soal', 'a', 'b', 'c', 'd', 'gambar'])
+            ->where('aktif', 'Y')
+            ->inRandomOrder()
+            ->get();
 
         return Inertia::render('Peserta/Tes12', [
-            'waktuMenit' => (int) ($pengaturan->waktu ?? 60),
+            'waktuMenit' => (int) ($pengaturan?->waktu_12 ?? 60),
             'nilai' => $nilai,
             'soal' => $soal,
         ]);
@@ -180,10 +194,13 @@ class PesertaController extends Controller
 
         $pengaturan = PengaturanTes::first();
         $nilai = Nilai2::where('id_user', $user->id_user)->first();
-        $soal = Soal2::where('aktif', 'Y')->inRandomOrder()->get();
+        $soal = Soal2::select(['id_soal', 'soal', 'a', 'b', 'c', 'gambar'])
+            ->where('aktif', 'Y')
+            ->inRandomOrder()
+            ->get();
 
         return Inertia::render('Peserta/Tes2', [
-            'waktuMenit' => (int) ($pengaturan->waktu2 ?? $pengaturan->waktu ?? 60),
+            'waktuMenit' => (int) ($pengaturan?->waktu_2 ?? $pengaturan?->waktu_12 ?? 60),
             'nilai' => $nilai,
             'soal' => $soal,
         ]);
@@ -236,7 +253,7 @@ class PesertaController extends Controller
 
         return Inertia::render('Peserta/Disc', [
             'cekF' => $cekF,
-            'waktuMenit' => (int) ($pengaturan->waktu3 ?? $pengaturan->waktu ?? 60),
+            'waktuMenit' => (int) ($pengaturan?->waktu_3 ?? $pengaturan?->waktu_12 ?? 60),
             'groups' => $grouped,
         ]);
     }
@@ -262,7 +279,7 @@ class PesertaController extends Controller
 
         return Inertia::render('Peserta/Papi', [
             'cekF' => $cekF,
-            'waktuMenit' => (int) ($pengaturan->waktu4 ?? $pengaturan->waktu ?? 60),
+            'waktuMenit' => (int) ($pengaturan?->waktu_4 ?? $pengaturan?->waktu_12 ?? 60),
             'questions' => $questions,
             'numPerPage' => $numPerPage,
         ]);
@@ -381,9 +398,13 @@ class PesertaController extends Controller
                     $jawaban = $pilihan2[$nomor];
                     $soalRow = $soal2Map[$nomor] ?? null;
                     if ($soalRow) {
-                        if ($jawaban === 'A') $hasil2 += (int) $soalRow->poin_a;
-                        elseif ($jawaban === 'B') $hasil2 += (int) $soalRow->poin_b;
-                        elseif ($jawaban === 'C') $hasil2 += (int) $soalRow->poin_c;
+                        if ($jawaban === 'A') {
+                            $hasil2 += (int) $soalRow->poin_a;
+                        } elseif ($jawaban === 'B') {
+                            $hasil2 += (int) $soalRow->poin_b;
+                        } elseif ($jawaban === 'C') {
+                            $hasil2 += (int) $soalRow->poin_c;
+                        }
                     }
                 }
             }
@@ -425,9 +446,14 @@ class PesertaController extends Controller
         ]);
     }
 
-    public function hasilPapi(ScoringService $scoring): InertiaResponse
+    public function hasilPapi(ScoringService $scoring): InertiaResponse|RedirectResponse
     {
-        $papi = $scoring->getPapiResult(Auth::id());
+        $user = Auth::user();
+        if ($user->statusaktif === 'N') {
+            return redirect('/dashboard');
+        }
+
+        $papi = $scoring->getPapiResult($user->id_user);
 
         return Inertia::render('Peserta/HasilPapi', [
             'rows' => $papi['rows'] ?? [],

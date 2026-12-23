@@ -28,9 +28,15 @@ defineProps<{
         waktu?: string;
     }>;
     disc: {
+        hasData?: boolean;
+        highestKey?: string;
+        highestName?: string;
+        type?: string | null;
         character?: string | null;
+        behaviour?: string | null;
         description?: string | null;
         jobs?: string | null;
+        result?: Record<string, Record<number, number>>;
     } | null;
     papiRows: Array<{
         aspect: string;
@@ -115,12 +121,49 @@ defineProps<{
             </div>
 
             <div v-if="disc" class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-                <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Profil DISC</h2>
-                <div class="mt-4 space-y-2.5 text-sm text-gray-600 dark:text-gray-300">
-                    <p><strong class="text-gray-800 dark:text-white/90">Karakter:</strong> {{ disc.character || '-' }}</p>
-                    <p v-if="disc.description">{{ disc.description }}</p>
-                    <p v-if="disc.jobs"><strong class="text-gray-800 dark:text-white/90">Rekomendasi Pekerjaan:</strong> {{ disc.jobs }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Profil DISC</h2>
+                    <span
+                        v-if="disc.hasData && disc.highestName && disc.highestName !== '-'"
+                        class="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
+                    >
+                        Dominan: {{ disc.highestKey }} ({{ disc.highestName }})
+                    </span>
                 </div>
+
+                <div v-if="disc.hasData" class="mt-4 space-y-4 text-sm text-gray-600 dark:text-gray-300">
+                    <div v-if="disc.result" class="grid grid-cols-4 gap-3">
+                        <div
+                            v-for="k in ['D', 'I', 'S', 'C']"
+                            :key="k"
+                            class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center dark:border-gray-800 dark:bg-gray-900/50"
+                        >
+                            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ k }}</p>
+                            <p class="mt-1 text-lg font-bold text-gray-800 tabular-nums dark:text-white/90">
+                                {{ disc.result[k]?.[3] ?? 0 }}
+                            </p>
+                            <p class="text-[11px] text-gray-500 tabular-nums dark:text-gray-400">
+                                M: {{ disc.result[k]?.[1] ?? 0 }} · L: {{ disc.result[k]?.[2] ?? 0 }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <p>
+                            <strong class="text-gray-800 dark:text-white/90">Karakter:</strong>
+                            {{ disc.character || '-' }}
+                            <span v-if="disc.type" class="ml-1.5 text-xs text-gray-500">({{ disc.type }})</span>
+                        </p>
+                        <p v-if="disc.behaviour">
+                            <strong class="text-gray-800 dark:text-white/90">Perilaku:</strong> {{ disc.behaviour }}
+                        </p>
+                        <p v-if="disc.description" class="leading-relaxed">{{ disc.description }}</p>
+                        <p v-if="disc.jobs" class="leading-relaxed">
+                            <strong class="text-gray-800 dark:text-white/90">Rekomendasi Pekerjaan:</strong> {{ disc.jobs }}
+                        </p>
+                    </div>
+                </div>
+                <p v-else class="mt-3 text-sm text-gray-500 dark:text-gray-400">Data DISC belum tersedia.</p>
             </div>
 
             <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveAdminSettingRequest;
+use App\Http\Requests\SavePengaturanTesRequest;
+use App\Http\Requests\SaveSoalRequest;
 use App\Models\DiscAnswer;
 use App\Models\FotoTes;
 use App\Models\Nilai;
@@ -18,7 +21,11 @@ use App\Services\ScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -47,14 +54,9 @@ class AdminController extends Controller
         ));
     }
 
-    public function saveAdminSetting(Request $request): RedirectResponse
+    public function saveAdminSetting(SaveAdminSettingRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'id_user' => ['required', 'integer'],
-            'nama' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:255'],
-            'password' => ['nullable', 'string', 'min:4'],
-        ]);
+        $validated = $request->validated();
 
         $dataUpdate = [
             'nama' => $validated['nama'],
@@ -65,7 +67,7 @@ class AdminController extends Controller
             $dataUpdate['password'] = Hash::make($validated['password']);
         }
 
-        User::where('id_user', $validated['id_user'])->update($dataUpdate);
+        User::where('id_user', Auth::id())->update($dataUpdate);
 
         return redirect()->back()->with('success', 'update');
     }
@@ -157,7 +159,7 @@ class AdminController extends Controller
         ]);
     }
 
-    public function actTambahSoal(Request $request): RedirectResponse
+    public function actTambahSoal(SaveSoalRequest $request): RedirectResponse
     {
         $page = (string) $request->query('s');
         $dataInsert = $this->buildSoalPayload($request, $page, false);
@@ -167,7 +169,7 @@ class AdminController extends Controller
         return redirect($page === '2' ? '/kelola-soal-2' : '/kelola-soal-12')->with('success', 'insert');
     }
 
-    public function actEditSoal(Request $request): RedirectResponse
+    public function actEditSoal(SaveSoalRequest $request): RedirectResponse
     {
         $page = (string) $request->query('s');
         $dataUpdate = $this->buildSoalPayload($request, $page, true);
@@ -177,37 +179,33 @@ class AdminController extends Controller
         return redirect($page === '2' ? '/kelola-soal-2' : '/kelola-soal-12')->with('success', 'update_soal');
     }
 
-    private function buildSoalPayload(Request $request, string $page, bool $isUpdate): array
+    private function buildSoalPayload(SaveSoalRequest $request, string $page, bool $isUpdate): array
     {
-        $request->validate([
-            'soal' => ['required', 'string'],
-            'a' => ['required', 'string'],
-            'b' => ['required', 'string'],
-            'c' => ['required', 'string'],
-        ]);
+        $validated = $request->validated();
         $payload = [
-            'soal' => $request->input('soal'),
-            'a' => $request->input('a'),
-            'b' => $request->input('b'),
-            'c' => $request->input('c'),
+            'soal' => $validated['soal'],
+            'a' => $validated['a'],
+            'b' => $validated['b'],
+            'c' => $validated['c'],
             'tanggal' => date('Y-m-d'),
         ];
 
-        if ($page === '1') {
-            $payload['d'] = $request->input('d');
-            $payload['knc_jawaban'] = $request->input('knc_jawaban');
-        } elseif ($page === '2') {
-            $payload['poin_a'] = $request->input('poin_a');
-            $payload['poin_b'] = $request->input('poin_b');
-            $payload['poin_c'] = $request->input('poin_c');
+        if ($page === '2') {
+            $payload['poin_a'] = $validated['poin_a'];
+            $payload['poin_b'] = $validated['poin_b'];
+            $payload['poin_c'] = $validated['poin_c'];
             if (! $isUpdate) {
                 $payload['knc_jawaban'] = '';
             }
+        } else {
+            $payload['d'] = $validated['d'];
+            $payload['knc_jawaban'] = $validated['knc_jawaban'];
         }
 
         if ($request->hasFile('file-0')) {
             $file = $request->file('file-0');
-            $fileName = rand(1, 99).$file->getClientOriginalName();
+            $ext = $file->extension() ?: 'jpg';
+            $fileName = time().'-'.Str::random(10).'.'.$ext;
             $file->move(public_path('assets/foto'), $fileName);
             $payload['gambar'] = $fileName;
         } elseif (! $isUpdate) {
@@ -273,7 +271,12 @@ class AdminController extends Controller
 
     public function hapusPeserta(Request $request): RedirectResponse
     {
-        User::where('id_user', $request->input('id_user'))->delete();
+        $idUser = (int) $request->input('id_user');
+
+        DB::transaction(function () use ($idUser): void {
+            $this->purgeUserExamData($idUser);
+            User::where('level', 'Peserta')->where('id_user', $idUser)->delete();
+        });
 
         return redirect('/daftar-peserta')->with('success', 'delete');
     }
@@ -294,13 +297,36 @@ class AdminController extends Controller
 
     public function hapusHasil(Request $request): RedirectResponse
     {
-        $idUser = $request->input('id_user');
+        $idUser = (int) $request->input('id_user');
+
+        DB::transaction(function () use ($idUser): void {
+            $this->purgeUserExamData($idUser);
+            User::where('id_user', $idUser)->update(['stat_tes' => '']);
+        });
+
+        return redirect('/hasil-tes')->with('success', 'delete');
+    }
+
+    private function purgeUserExamData(int $idUser): void
+    {
+        $fotos = FotoTes::where('id_user', $idUser)->get();
+        foreach ($fotos as $foto) {
+            foreach (['foto_tes1', 'foto_tes2', 'foto_tes3', 'foto_tes4'] as $col) {
+                $fileName = $foto->{$col};
+                if (! empty($fileName)) {
+                    $path = public_path('assets/fotowebcam/'.basename($fileName));
+                    if (File::exists($path)) {
+                        File::delete($path);
+                    }
+                }
+            }
+        }
+
+        FotoTes::where('id_user', $idUser)->delete();
         Nilai::where('id_user', $idUser)->delete();
         Nilai2::where('id_user', $idUser)->delete();
         DiscAnswer::where('id_user', $idUser)->delete();
         PapiAnswer::where('id_user', $idUser)->delete();
-
-        return redirect('/hasil-tes')->with('success', 'delete');
     }
 
     public function pengaturanTes(): InertiaResponse
@@ -312,17 +338,9 @@ class AdminController extends Controller
         ]);
     }
 
-    public function saveTes(Request $request): RedirectResponse
+    public function saveTes(SavePengaturanTesRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'nama_tes' => ['required', 'string', 'max:255'],
-            'nilai_minimum' => ['required', 'numeric'],
-            'peraturan' => ['nullable', 'string'],
-            'waktu_12' => ['required', 'integer', 'min:1'],
-            'waktu_2' => ['required', 'integer', 'min:1'],
-            'waktu_3' => ['required', 'integer', 'min:1'],
-            'waktu_4' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
 
         PengaturanTes::where('id', 1)->update([
             'nilai_min' => $validated['nilai_minimum'],

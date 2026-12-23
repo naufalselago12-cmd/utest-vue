@@ -64,6 +64,7 @@ const submit = () => {
                                 required
                                 class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                             />
+                            <p v-if="form.errors.username" class="mt-1 text-xs text-error-600">{{ form.errors.username }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Nama Lengkap</label>
@@ -106,6 +107,7 @@ const submit = () => {
                                 type="email"
                                 class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                             />
+                            <p v-if="form.errors.email" class="mt-1 text-xs text-error-600">{{ form.errors.email }}</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">No. Telepon</label>
@@ -114,6 +116,7 @@ const submit = () => {
                                 type="text"
                                 class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                             />
+                            <p v-if="form.errors.no_telepon" class="mt-1 text-xs text-error-600">{{ form.errors.no_telepon }}</p>
                         </div>
                     </div>
 

@@ -28,6 +28,7 @@ const answers = ref<Record<number, string>>({});
 const wmCount = ref(0);
 const remainingSec = ref(Math.max(1, props.waktuMenit) * 60);
 const submitting = ref(false);
+const submitError = ref<string | null>(null);
 
 const currentSoal = computed(() => props.soal[currentIndex.value]);
 const answeredCount = computed(() => Object.keys(answers.value).length);
@@ -46,22 +47,32 @@ const submitTest = async () => {
         }
     });
 
-    await fetch('/disc', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': csrf,
-        },
-        body: payload,
-    });
+    submitError.value = null;
+    try {
+        const res = await fetch('/disc', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: payload,
+        });
 
-    const elapsed = Math.max(0, props.waktuMenit * 60 - remainingSec.value);
-    const h = Math.floor(elapsed / 3600);
-    const m = Math.floor((elapsed % 3600) / 60);
-    const s = elapsed % 60;
+        if (!res.ok) {
+            throw new Error('Gagal menyimpan jawaban.');
+        }
 
-    router.visit(`/foto-diri?t=3&h=${h}&i=${m}&s=${s}&wm=${wmCount.value}`);
+        const elapsed = Math.max(0, props.waktuMenit * 60 - remainingSec.value);
+        const h = Math.floor(elapsed / 3600);
+        const m = Math.floor((elapsed % 3600) / 60);
+        const s = elapsed % 60;
+
+        router.visit(`/foto-diri?t=3&h=${h}&i=${m}&s=${s}&wm=${wmCount.value}`);
+    } catch {
+        submitError.value = 'Gagal mengirim jawaban Tes 2. Periksa koneksi internet Anda lalu coba lagi.';
+        submitting.value = false;
+    }
 };
 </script>
 
@@ -197,6 +208,8 @@ const submitTest = async () => {
                             {{ idx + 1 }}
                         </button>
                     </div>
+
+                    <p v-if="submitError" class="mt-4 text-xs font-medium text-red-600">{{ submitError }}</p>
 
                     <button
                         type="button"

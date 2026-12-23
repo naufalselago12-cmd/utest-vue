@@ -4,12 +4,14 @@ import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     AtSign,
     BarChart3,
+    CalendarClock,
     CheckCircle2,
     ChevronDown,
     ClipboardCheck,
     Eye,
     EyeOff,
     FileSpreadsheet,
+    KeyRound,
     LayoutDashboard,
     ListChecks,
     Loader2,
@@ -24,6 +26,7 @@ import {
     Sun,
     User,
     UserCog,
+    UserPlus,
     Users,
     X,
 } from 'lucide-vue-next';
@@ -117,9 +120,11 @@ const navSections = [
         label: 'Menu',
         items: [
             { label: 'Dashboard', href: '/admin-dashboard', match: ['/admin-dashboard'], icon: LayoutDashboard },
+            { label: 'Undang Kandidat', href: '/admin/invitations', match: ['/admin/invitations'], icon: UserPlus },
+            { label: 'Sesi Kode Akses', href: '/admin/sessions', match: ['/admin/sessions'], icon: KeyRound },
             { label: 'Daftar Peserta', href: '/daftar-peserta', match: ['/daftar-peserta'], icon: Users },
-            { label: 'Kelola Soal 1 & 2', href: '/kelola-soal-12', match: ['/kelola-soal-12'], icon: ListChecks },
-            { label: 'Kelola Soal 2', href: '/kelola-soal-2', match: ['/kelola-soal-2'], icon: ListChecks },
+            { label: 'Kelola Soal Tes 1', href: '/kelola-soal-12', match: ['/kelola-soal-12'], icon: ListChecks },
+            { label: 'Kelola Soal Tes 2', href: '/kelola-soal-2', match: ['/kelola-soal-2'], icon: ListChecks },
         ],
     },
     {
@@ -443,7 +448,9 @@ onBeforeUnmount(() => {
 
                                 <Link
                                     href="/logout"
-                                    class="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+                                    method="post"
+                                    as="button"
+                                    class="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
                                 >
                                     <LogOut class="h-4 w-4 text-gray-500 dark:text-gray-400" />
                                     <span>Keluar</span>
@@ -529,6 +536,9 @@ onBeforeUnmount(() => {
                                         class="h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-3.5 pl-10 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                                     />
                                 </div>
+                                <p v-if="accountForm.errors.username" class="mt-1 text-xs text-error-600">
+                                    {{ accountForm.errors.username }}
+                                </p>
                             </div>
                         </div>
 

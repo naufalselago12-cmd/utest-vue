@@ -6,8 +6,11 @@ import PesertaLayout from '@/Layouts/PesertaLayout.vue';
 defineProps<{
     jmlSoal: number;
     pengaturan: {
-        nama_ujian?: string;
-        waktu?: number | string;
+        nama_tes?: string;
+        waktu_12?: number | string;
+        waktu_2?: number | string;
+        waktu_3?: number | string;
+        waktu_4?: number | string;
         nilai_min?: number | string;
         peraturan?: string;
     } | null;
@@ -21,7 +24,7 @@ defineProps<{
     <PesertaLayout title="Informasi Ujian">
         <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] sm:p-8">
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                {{ pengaturan?.nama_ujian || 'Psikotes Online' }}
+                {{ pengaturan?.nama_tes || 'Psikotes Online' }}
             </h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Baca informasi dan ketentuan tes berikut sebelum memulai.
@@ -39,9 +42,11 @@ defineProps<{
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-900/50">
                     <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
                         <Clock class="h-4 w-4 text-brand-500" />
-                        <span>Batas Waktu</span>
+                        <span>Durasi (Tahap 1 / 2 / 3 / 4)</span>
                     </div>
-                    <p class="mt-1.5 text-xl font-bold text-gray-800 tabular-nums dark:text-white/90">{{ pengaturan?.waktu ?? 60 }} Menit</p>
+                    <p class="mt-1.5 text-lg font-bold text-gray-800 tabular-nums dark:text-white/90">
+                        {{ pengaturan?.waktu_12 ?? 60 }} / {{ pengaturan?.waktu_2 ?? 60 }} / {{ pengaturan?.waktu_3 ?? 60 }} / {{ pengaturan?.waktu_4 ?? 60 }} Menit
+                    </p>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-900/50">

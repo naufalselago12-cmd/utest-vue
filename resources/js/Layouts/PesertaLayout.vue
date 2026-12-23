@@ -287,7 +287,9 @@ onBeforeUnmount(() => {
 
                                 <Link
                                     href="/logout"
-                                    class="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+                                    method="post"
+                                    as="button"
+                                    class="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
                                 >
                                     <LogOut class="h-4 w-4 text-gray-500 dark:text-gray-400" />
                                     <span>Keluar</span>
